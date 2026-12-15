@@ -4,7 +4,7 @@ import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private enum Key { static let mode = "mode", keep = "keepAfterWake", placement = "placement", device = "deviceID" }
+    private enum Key { static let mode = "mode", keep = "keepAfterWake", placement = "placement", device = "deviceID", openOnIPad = "openAppsOnIPad" }
     private static let wakeWindow: TimeInterval = 90   // system drops Sidecar ~8 s after wake (measured)
     private static let displaysURL = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension")!
 
@@ -32,6 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         get { Placement(rawValue: defaults.string(forKey: Key.placement) ?? "") ?? .below }
         set { defaults.set(newValue.rawValue, forKey: Key.placement) }
     }
+    private var openOnIPad: Bool {
+        get { defaults.bool(forKey: Key.openOnIPad) }
+        set { defaults.set(newValue, forKey: Key.openOnIPad) }
+    }
     private var deviceID: String? {
         get { defaults.string(forKey: Key.device) }
         set { defaults.set(newValue, forKey: Key.device) }
@@ -51,6 +55,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.didWake() }
+            }
+        }
+        ws.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                guard let self, self.openOnIPad, self.mode == .sidecar, let app else { return }
+                WindowMover.appLaunched(app)
             }
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -181,6 +192,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(positionItem)
         // Universal Control's arrangement is private and opaque; macOS only lets you drag it in Displays.
         menu.addItem(item("Arrange for Universal Control…", #selector(openDisplays)))
+        let openItem = item("Open Apps on iPad When Pointer Is There", #selector(toggleOpenOnIPad), on: openOnIPad)
+        if openOnIPad, !WindowMover.isTrusted { openItem.title += " (needs Accessibility)" }
+        menu.addItem(openItem)
         menu.addItem(.separator())
         menu.addItem(item("Launch at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled))
         menu.addItem(item("Keep Mode After Wake", #selector(toggleKeep), on: keepAfterWake))
@@ -206,6 +220,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func chooseSidecar() { setMode(.sidecar, user: true) }
     @objc private func tryAgain() { reconcile(user: true) }
     @objc private func toggleKeep() { keepAfterWake.toggle() }
+    @objc private func toggleOpenOnIPad() {
+        openOnIPad.toggle()
+        if openOnIPad, !WindowMover.isTrusted { WindowMover.requestPermission() }
+    }
     @objc private func openDisplays() { NSWorkspace.shared.open(Self.displaysURL) }
 
     @objc private func choosePlacement(_ sender: NSMenuItem) {

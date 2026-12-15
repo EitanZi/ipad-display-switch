@@ -15,6 +15,10 @@ Personal tool for one Mac (Apple Silicon, macOS 27). Not sandboxed, not notarise
 - **Launch at Login** (macOS login item via `SMAppService`).
 - **iPad Position (Sidecar)**: left, right or below the main display, applied on
   every connect; also switches a mirrored iPad back to an extended display.
+- **Open Apps on iPad When Pointer Is There** (off by default): when you launch
+  an app while the pointer is on the iPad, its new windows are moved onto the iPad
+  (centered, shrunk to fit). Needs the Accessibility permission, because it moves
+  other apps' windows. Already running apps are not touched.
 - Menu-bar icon shows the state: iPad (Universal Control), two rectangles
   (Sidecar), arrows (switching), warning triangle (problem; hover for details).
 - On failure: a clear message, **Try Again**, and **Open Displays Settings**.

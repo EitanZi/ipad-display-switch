@@ -20,3 +20,13 @@ public enum Placement: String, CaseIterable, Sendable {
         else { return nil }
     }
 }
+
+/// Frame for a window moved onto `screen` (global top-left coordinates):
+/// centered, shrunk to fit, and kept below the menu bar.
+public func fitWindow(_ size: CGSize, in screen: CGRect, menuBar: CGFloat = 40, margin: CGFloat = 20) -> CGRect {
+    let w = min(size.width, screen.width - 2 * margin)
+    let h = min(size.height, screen.height - menuBar - margin)
+    let x = (screen.midX - w / 2).rounded()
+    let y = (screen.minY + menuBar + (screen.height - menuBar - h) / 2).rounded()
+    return CGRect(x: x, y: y, width: w, height: h)
+}

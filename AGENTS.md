@@ -50,4 +50,5 @@ extended display), launch at login, and restore the chosen mode after wake.
 - Retries are capped (2/4/8/15 s, 20 s timeout per call); final failure shows an
   alert with "Open Displays Settings" for user actions, a warning icon otherwise.
 - Extras chosen by Eitan: global hotkey ⌃⌥⌘I, state icon, force extend, iPad
-  position (left/right/below) for Sidecar.
+  position (left/right/below) for Sidecar, app icon, and "open apps on iPad"
+  (Accessibility API, opt-in; Eitan granted the permission on 2026-12-15).

@@ -11,7 +11,8 @@ IDENTITY="${SIGN_IDENTITY:-Apple Development}"
 
 swift build -c release
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"  # regenerate: swift scripts/make-icon.swift X.iconset && iconutil -c icns X.iconset -o Resources/AppIcon.icns
 cp ".build/release/$EXE" "$APP/Contents/MacOS/$EXE"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -25,6 +26,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>LSUIElement</key><true/>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
 </dict></plist>
 PLIST
 # A stable signing identity keeps the login item valid across rebuilds.

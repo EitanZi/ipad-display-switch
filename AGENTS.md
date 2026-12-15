@@ -30,10 +30,24 @@ extended display), launch at login, and restore the chosen mode after wake.
 - Test: `swift test`
 - Build and install app: `scripts/build-app.sh`
 
+## Verified facts (macOS 27.3, 2026-12-15, Eitan's iPad Pro)
+
+- `SidecarDisplayManager` connect/disconnect work without entitlements (~1.5 s).
+- After Sidecar disconnects, Universal Control resumes immediately: UC mode =
+  "Sidecar disconnected". The app does not touch UC settings (Eitan allowed
+  toggling UC `enabled` if ever needed; it was not).
+- macOS drops Sidecar ~8 s after wake; reconnecting afterwards works.
+- UC arrangement lives in an opaque hashed plist
+  (`defaults -currentHost read com.apple.universalcontrol Configuration`) with no
+  callable API: the app only opens Displays settings for it.
+
 ## Decisions
 
-- Reconcile only on events (menu click, system wake, screens wake, iPad
-  reappearing), never in a tight loop, so a manual disconnect from Control
-  Center is not fought.
-- Retries are capped; on final failure show a notification-style alert with the
-  fallback.
+- Reconcile only on events (menu click, hotkey, wake, screens wake, unlock,
+  display changes inside the 90 s wake window), never in a tight loop.
+- Outside the wake window a drop with the iPad nearby = manual disconnect: the
+  app adopts Universal Control instead of fighting it (`DropPolicy.swift`).
+- Retries are capped (2/4/8/15 s, 20 s timeout per call); final failure shows an
+  alert with "Open Displays Settings" for user actions, a warning icon otherwise.
+- Extras chosen by Eitan: global hotkey ⌃⌥⌘I, state icon, force extend, iPad
+  position (left/right/below) for Sidecar.

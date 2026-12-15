@@ -35,6 +35,5 @@ Prerequisites: iPad awake, unlocked, near the Mac; app running from
 | 8 | Pass: log `inWindow=false nearby=true -> adoptUniversalControl` |
 | 9 | Partial: login item registered and allowed (`sfltool dumpbtm`); logout/login not yet done |
 | 13 | Pass (Eitan) |
-| 7, 10, 12 | Not run |
-
 | 14, 15 | Pass (Eitan, after fixing the resolution bug found in run 5) |
+| 7, 10, 12 | Not run |

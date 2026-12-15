@@ -1,9 +1,9 @@
-import Foundation
+import AppKit
 import IPadSwitchCore
 
 // Diagnostic CLI: `IPadDisplaySwitch status|sidecar|uc`. Without arguments the menu-bar app starts.
 let args = CommandLine.arguments.dropFirst()
-if let cmd = args.first {
+if let cmd = args.first, ["status", "sidecar", "uc"].contains(cmd) {
     let backend = SidecarCoreBackend()
     Task {
         print("devices:", await backend.devices())
@@ -19,4 +19,8 @@ if let cmd = args.first {
     }
     RunLoop.main.run()
 }
-print("menu-bar app not implemented yet")
+let app = NSApplication.shared
+let delegate = MainActor.assumeIsolated { AppDelegate() }
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()

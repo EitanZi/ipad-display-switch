@@ -8,7 +8,7 @@ Prerequisites: iPad awake, unlocked, near the Mac; app running from
 
 | # | Feature | Steps | Expected |
 |---|---------|-------|----------|
-| 1 | Switch to Sidecar | Menu → Extended Display (Sidecar) | Within ~2 s the iPad shows the Mac desktop; icon = two rectangles |
+| 1 | Switch to Sidecar | Menu → Extended Display (Sidecar) | Within ~2 s the iPad shows the Mac desktop; icon = Mac + iPad |
 | 2 | Switch to Universal Control | Menu → Control iPad (Universal Control) | Sidecar ends; moving the pointer past the edge controls iPadOS |
 | 3 | Hotkey | Press ⌃⌥⌘I twice | Toggles Sidecar on, then off |
 | 4 | Position | In Sidecar, iPad Position → Left, Right, Below | The iPad display moves; pointer crosses on that side |
@@ -28,12 +28,12 @@ Prerequisites: iPad awake, unlocked, near the Mac; app running from
 
 | # | Result |
 |---|--------|
-| 1, 2, 3, 4, 11 | Pass (Eitan) |
+| 1, 2, 3, 4, 11 | Pass (owner) |
 | 5 | Pass: mirror set in Displays reverted to extended |
 | 6 | Pass: wake 03:46:36, system dropped Sidecar at +7 s, app reconnected at +10 s; same drop seen in an earlier run without the app (+8 s) |
 | 6 (display sleep only) | Pass: Sidecar survived `pmset displaysleepnow`; app reconcile was a no-op |
 | 8 | Pass: log `inWindow=false nearby=true -> adoptUniversalControl` |
 | 9 | Partial: login item registered and allowed (`sfltool dumpbtm`); logout/login not yet done |
-| 13 | Pass (Eitan) |
-| 14, 15 | Pass (Eitan, after fixing the resolution bug found in run 5) |
+| 13 | Pass (owner) |
+| 14, 15 | Pass (owner, after fixing the resolution bug found in run 5) |
 | 7, 10, 12 | Not run |

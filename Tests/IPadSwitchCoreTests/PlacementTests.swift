@@ -2,7 +2,7 @@ import CoreGraphics
 import Testing
 @testable import IPadSwitchCore
 
-// Real numbers from Eitan's setup: LG 4K main (2304x1296 points), Sidecar 1149x802.
+// Real numbers from the author's setup: LG 4K main (2304x1296 points), Sidecar 1149x802.
 private let main = CGRect(x: 0, y: 0, width: 2304, height: 1296)
 private let ipad = CGSize(width: 1149, height: 802)
 

@@ -75,7 +75,7 @@ public struct Reconciler: Sendable {
             case .sidecar:
                 if let id = preferredID, connected.contains(id) { return .success(id) }
                 let devices = await backend.devices()
-                // Never grab a different iPad than the one Eitan chose.
+                // Never grab a different iPad than the one the user chose.
                 let target = preferredID.flatMap { p in devices.first { $0.id == p } } ?? (preferredID == nil ? devices.first : nil)
                 guard let target else { return .failure(.failed(Self.notFoundMessage)) }
                 if connected.contains(target.id) { return .success(target.id) }

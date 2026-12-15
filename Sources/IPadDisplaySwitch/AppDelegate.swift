@@ -68,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         let ws = NSWorkspace.shared.notificationCenter
-        // Sidecar may drop as the Mac or its screens go to sleep: that is the system, not Eitan.
+        // Sidecar may drop as the Mac or its screens go to sleep: that is the system, not the user.
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {

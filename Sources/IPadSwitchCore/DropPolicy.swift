@@ -2,8 +2,8 @@
 ///
 /// Verified on macOS 27.3: the system drops Sidecar ~8 s after the Mac wakes,
 /// so drops inside the wake window are the system's doing and get reconnected.
-/// Outside that window, a drop with the iPad still nearby means Eitan
-/// disconnected on purpose (e.g. Control Center), so the app follows him.
+/// Outside that window, a drop with the iPad still nearby means the user
+/// disconnected on purpose (e.g. Control Center), so the app follows.
 public enum DropAction: Equatable, Sendable {
     case reconnect
     case adoptUniversalControl

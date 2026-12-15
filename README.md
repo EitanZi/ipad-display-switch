@@ -5,7 +5,20 @@ A tiny macOS menu-bar app that switches a desk iPad between two modes:
 - **Control iPad (Universal Control)** - the Mac's keyboard and mouse drive iPadOS.
 - **Extended Display (Sidecar)** - the iPad becomes a second Mac display.
 
-Personal tool for one Mac (Apple Silicon, macOS 27). Not sandboxed, not notarised.
+Built as a personal tool and shared as is. Tested on one setup only: Apple
+Silicon Mac, macOS 27.3, iPad Pro over Wi-Fi. Not sandboxed, not notarised, no
+prebuilt binaries: you build it yourself.
+
+> **Unofficial.** Sidecar has no public API, so the app uses Apple's private
+> `SidecarCore` framework. A macOS update can break it at any time (the app then
+> says so instead of crashing). Not affiliated with Apple.
+
+## Requirements
+
+- Apple Silicon Mac with macOS 15 or later (tested only on macOS 27.3).
+- An iPad that supports Sidecar and Universal Control, signed in to the same
+  Apple Account, with Wi-Fi and Bluetooth on.
+- Xcode (or the Command Line Tools) with Swift 6.
 
 ## Features
 
@@ -54,7 +67,10 @@ scripts/build-app.sh     # build, sign, install to ~/Applications and launch
 ```
 
 Signing uses the local "Apple Development" identity (override with
-`SIGN_IDENTITY=...`). A stable identity keeps the login item valid across rebuilds.
+`SIGN_IDENTITY=...`). A stable identity keeps the login item and the
+Accessibility permission valid across rebuilds. Without a developer certificate,
+sign ad hoc: `SIGN_IDENTITY=- scripts/build-app.sh` (macOS may then ask for the
+Accessibility permission again after each rebuild).
 
 Diagnostics without the menu:
 
@@ -78,3 +94,7 @@ Run `IPadDisplaySwitch status`. If it lists no devices or the app reports
 `connectedDevices`, `connectToDevice:completion:`,
 `disconnectFromDevice:completion:`). Then go through
 `docs/manual-checklist.md`.
+
+## License
+
+[MIT](LICENSE)

@@ -1,19 +1,19 @@
 # iPad Display Switch
 
-Personal macOS menu-bar utility for Eitan's always-on desk iPad: switch between
+macOS menu-bar utility for an always-on desk iPad: switch between
 Universal Control (Mac keyboard/mouse drive iPadOS) and Sidecar (iPad as an
 extended display), launch at login, and restore the chosen mode after wake.
 
 ## Stack and constraints
 
 - Swift 6, SwiftPM, AppKit menu-bar app (`LSUIElement`), macOS 27, Apple Silicon.
-- Built for Eitan's own Mac only: signed with the local "Apple Development"
+- Built for personal use: signed with the local "Apple Development"
   identity, no App Store, no notarisation, no sandbox.
 - Sidecar has no public API. All private API use lives in
   `Sources/IPadSwitchCore/SidecarCoreBackend.swift`, resolved at runtime
   (`NSClassFromString`, `responds(to:)`). A miss must surface a clear message and
   the fallback (open Displays settings), never a crash or silent no-op.
-- Ask Eitan before installing anything, adding login items, changing system
+- Ask the owner before installing anything, adding login items, changing system
   settings or requesting Accessibility/Automation permissions.
 
 ## Layout
@@ -30,11 +30,11 @@ extended display), launch at login, and restore the chosen mode after wake.
 - Test: `swift test`
 - Build and install app: `scripts/build-app.sh`
 
-## Verified facts (macOS 27.3, 2026-12-15, Eitan's iPad Pro)
+## Verified facts (macOS 27.3, 2026-12-15, iPad Pro)
 
 - `SidecarDisplayManager` connect/disconnect work without entitlements (~1.5 s).
 - After Sidecar disconnects, Universal Control resumes immediately: UC mode =
-  "Sidecar disconnected". The app does not touch UC settings (Eitan allowed
+  "Sidecar disconnected". The app does not touch UC settings (the owner allowed
   toggling UC `enabled` if ever needed; it was not).
 - macOS drops Sidecar ~8 s after wake; reconnecting afterwards works.
 - UC arrangement lives in an opaque hashed plist
@@ -55,6 +55,6 @@ extended display), launch at login, and restore the chosen mode after wake.
   app adopts Universal Control instead of fighting it (`DropPolicy.swift`).
 - Retries are capped (2/4/8/15 s, 20 s timeout per call); final failure shows an
   alert with "Open Displays Settings" for user actions, a warning icon otherwise.
-- Extras chosen by Eitan: global hotkey ⌃⌥⌘I, state icon, force extend, iPad
+- Extras chosen by the owner: global hotkey ⌃⌥⌘I, state icon, force extend, iPad
   position (left/right/below) for Sidecar, app icon, and "open apps on iPad"
-  (Accessibility API, opt-in; Eitan granted the permission on 2026-12-15).
+  (Accessibility API, opt-in).

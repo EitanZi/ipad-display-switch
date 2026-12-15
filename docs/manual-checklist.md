@@ -19,5 +19,5 @@ Prerequisites: iPad awake, unlocked, near the Mac; app running from
 | 9 | Launch at login | Tick Launch at Login; log out and back in | App icon appears in the menu bar; mode restored |
 | 10 | Failure path | Lock the iPad screen and turn Wi-Fi/Bluetooth off on the iPad; choose Sidecar | Alert with the reason and "Open Displays Settings"; icon = warning |
 | 11 | Displays fallback | Menu → Open Displays Settings… | System Settings opens on the Displays pane |
-| 13 | Open apps on iPad | Tick the menu item, grant Accessibility; quit TextEdit; pointer on the iPad; launch TextEdit via ⌘Space | TextEdit window opens on the iPad |
 | 12 | iPad comes back (not verified) | Sidecar mode; take the iPad away until Sidecar drops; bring it back | Reconnects within ~30 s |
+| 13 | Open apps on iPad | Tick the menu item, grant Accessibility; quit TextEdit; pointer on the iPad; launch TextEdit via ⌘Space | TextEdit window opens on the iPad |

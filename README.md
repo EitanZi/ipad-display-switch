@@ -61,6 +61,12 @@ Diagnostics without the menu:
 .build/debug/IPadDisplaySwitch uc        # disconnect Sidecar
 ```
 
+What the app decided and why (wake, drops, reconnects):
+
+```sh
+/usr/bin/log show --last 1h --predicate 'subsystem == "com.eitanzi.ipad-display-switch"' --style compact
+```
+
 ## After a macOS update
 
 Run `IPadDisplaySwitch status`. If it lists no devices or the app reports

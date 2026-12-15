@@ -1,6 +1,9 @@
 import AppKit
 import IPadSwitchCore
+import OSLog
 import ServiceManagement
+
+private let log = Logger(subsystem: "com.eitanzi.ipad-display-switch", category: "mode")
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -52,6 +55,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         let ws = NSWorkspace.shared.notificationCenter
+        // Sidecar may drop as the Mac or its screens go to sleep: that is the system, not Eitan.
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    log.notice("\(name.rawValue, privacy: .public): opening wake window")
+                    self?.wakeUntil = Date().addingTimeInterval(Self.wakeWindow)
+                }
+            }
+        }
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.didWake() }
@@ -91,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let out = await self.reconciler.apply(self.mode, preferredID: self.deviceID)
             guard !Task.isCancelled else { return }
             self.task = nil
+            log.notice("reconcile \(self.mode.rawValue, privacy: .public) user=\(user): \(String(describing: out), privacy: .public)")
             switch out {
             case .done(let id):
                 if let id { self.deviceID = id }
@@ -105,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func didWake() {
+        log.notice("wake/unlock/launch: mode=\(self.mode.rawValue, privacy: .public)")
         wakeUntil = Date().addingTimeInterval(Self.wakeWindow)
         guard mode == .sidecar, keepAfterWake else { return }
         reconcile(user: false)
@@ -130,7 +144,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Task { [weak self] in
             guard let self else { return }
             let nearby = await self.backend.devices().contains { $0.id == self.deviceID }
-            switch dropAction(inWakeWindow: inWindow, keepAfterWake: self.keepAfterWake, iPadNearby: nearby) {
+            let action = dropAction(inWakeWindow: inWindow, keepAfterWake: self.keepAfterWake, iPadNearby: nearby)
+            log.notice("sidecar dropped: inWindow=\(inWindow) nearby=\(nearby) -> \(String(describing: action), privacy: .public)")
+            switch action {
             case .reconnect: self.reconcile(user: false)
             case .adoptUniversalControl: self.mode = .universalControl
             case .waitForIPad: self.startWaiting()

@@ -3,10 +3,13 @@ import IPadSwitchCore
 
 /// Public CoreGraphics side of Sidecar: find the display, un-mirror it, place it.
 enum SidecarScreen {
-    /// shortcut: matched by the name macOS 27.3 reports ("Sidecar Display (AirPlay)"); if Apple renames it, placement and force-extend stop working (switching still works).
+    /// Finds the Sidecar display among online displays, including a mirrored one
+    /// (NSScreen hides mirrored displays). Sidecar reports vendor 'aapl', model 'iPad' (seen on macOS 27.3).
     static func displayID() -> CGDirectDisplayID? {
-        NSScreen.screens.first { $0.localizedName.localizedCaseInsensitiveContains("Sidecar") }
-            .flatMap { $0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID }
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(16, &ids, &count) == .success else { return nil }
+        return ids.prefix(Int(count)).first { CGDisplayModelNumber($0) == 0x6950_6164 } // 'iPad'
     }
 
     static func currentPlacement() -> Placement? {

@@ -18,8 +18,8 @@ enum WindowMover {
     static func appLaunched(_ app: NSRunningApplication) {
         guard isTrusted, app.processIdentifier != getpid(),
               let id = SidecarScreen.displayID(),
-              let sidecarScreen = NSScreen.screens.first(where: { $0.localizedName.localizedCaseInsensitiveContains("Sidecar") }),
-              sidecarScreen.frame.contains(NSEvent.mouseLocation)
+              let pointer = CGEvent(source: nil)?.location, // global top-left coordinates, like CGDisplayBounds
+              CGDisplayBounds(id).contains(pointer)
         else { return }
         let target = CGDisplayBounds(id)
         let axApp = AXUIElementCreateApplication(app.processIdentifier)

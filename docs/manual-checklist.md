@@ -21,6 +21,8 @@ Prerequisites: iPad awake, unlocked, near the Mac; app running from
 | 11 | Displays fallback | Menu → Open Displays Settings… | System Settings opens on the Displays pane |
 | 12 | iPad comes back (not verified) | Sidecar mode; take the iPad away until Sidecar drops; bring it back | Reconnects within ~30 s |
 | 13 | Open apps on iPad | Tick the menu item, grant Accessibility; quit TextEdit; pointer on the iPad; launch TextEdit via ⌘Space | TextEdit window opens on the iPad |
+| 14 | Change hotkey | Menu → Change Hotkey…; press a new combo (try it with the Russian layout) | Menu shows the Latin label; new combo toggles; old one no longer does |
+| 15 | Resolution after mirror | Sidecar on; Displays → iPad → Mirror for main | App reverts to extended; main display keeps its usual resolution |
 
 ## Last run: 2026-12-15, macOS 27.3 (26C5056a), iPad Pro, Wi-Fi
 
@@ -34,3 +36,5 @@ Prerequisites: iPad awake, unlocked, near the Mac; app running from
 | 9 | Partial: login item registered and allowed (`sfltool dumpbtm`); logout/login not yet done |
 | 13 | Pass (Eitan) |
 | 7, 10, 12 | Not run |
+
+| 14, 15 | Pass (Eitan, after fixing the resolution bug found in run 5) |

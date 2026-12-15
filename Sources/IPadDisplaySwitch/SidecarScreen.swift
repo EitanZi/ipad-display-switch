@@ -17,13 +17,32 @@ enum SidecarScreen {
         return Placement(current: CGDisplayBounds(id), main: CGDisplayBounds(CGMainDisplayID()))
     }
 
+    static func isMirrored() -> Bool {
+        guard let id = displayID() else { return false }
+        return CGDisplayMirrorsDisplay(id) != kCGNullDirectDisplay || CGDisplayMirrorsDisplay(CGMainDisplayID()) == id
+    }
+
+    /// Identifies the main display's mode, e.g. "2304x1296@4608@60" (points, pixel width, Hz).
+    static func mainModeKey() -> String {
+        guard let m = CGDisplayCopyDisplayMode(CGMainDisplayID()) else { return "" }
+        return "\(m.width)x\(m.height)@\(m.pixelWidth)@\(Int(m.refreshRate.rounded()))"
+    }
+
+    private static func mainMode(for key: String) -> CGDisplayMode? {
+        let opts = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary
+        let modes = CGDisplayCopyAllDisplayModes(CGMainDisplayID(), opts) as? [CGDisplayMode] ?? []
+        return modes.first { "\($0.width)x\($0.height)@\($0.pixelWidth)@\(Int($0.refreshRate.rounded()))" == key }
+    }
+
     /// Turns mirroring off (if the iPad came up as a mirror) and moves it to `placement`.
+    /// Mirroring switches the main display to a shared low resolution, and macOS saves it for the
+    /// "main + iPad" set; `restoreMainMode` (the mode seen before mirroring) undoes that.
     /// Returns an error message, or nil on success / nothing to do.
     @discardableResult
-    static func arrange(_ placement: Placement) -> String? {
+    static func arrange(_ placement: Placement, restoreMainMode: String?) -> String? {
         guard let id = displayID() else { return nil }
         let main = CGMainDisplayID()
-        let mirrored = CGDisplayMirrorsDisplay(id) != kCGNullDirectDisplay || CGDisplayMirrorsDisplay(main) == id
+        let mirrored = isMirrored()
         let bounds = CGDisplayBounds(id)
         let target = placement.origin(main: CGDisplayBounds(main), side: bounds.size)
         guard mirrored || bounds.origin != target else { return nil }
@@ -33,6 +52,9 @@ enum SidecarScreen {
         if mirrored {
             CGConfigureDisplayMirrorOfDisplay(config, id, kCGNullDirectDisplay)
             CGConfigureDisplayMirrorOfDisplay(config, main, kCGNullDirectDisplay)
+            if let key = restoreMainMode, key != mainModeKey(), let mode = mainMode(for: key) {
+                CGConfigureDisplayWithDisplayMode(config, main, mode, nil)
+            }
         }
         CGConfigureDisplayOrigin(config, id, Int32(target.x), Int32(target.y))
         guard CGCompleteDisplayConfiguration(config, .permanently) == .success else {

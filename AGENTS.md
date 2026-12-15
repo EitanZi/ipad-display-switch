@@ -41,6 +41,12 @@ extended display), launch at login, and restore the chosen mode after wake.
   (`defaults -currentHost read com.apple.universalcontrol Configuration`) with no
   callable API: the app only opens Displays settings for it.
 
+- macOS saves display modes per set of connected displays. Mirroring drops the
+  main display to a shared resolution; un-mirroring must restore the remembered
+  main mode or the "main + iPad" set keeps the low resolution (bug found and fixed
+  2026-12-15).
+- Keyboard-layout APIs (TIS/UCKeyTranslate) abort off the main thread.
+
 ## Decisions
 
 - Reconcile only on events (menu click, hotkey, wake, screens wake, unlock,

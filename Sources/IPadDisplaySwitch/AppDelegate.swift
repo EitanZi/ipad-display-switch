@@ -7,7 +7,8 @@ private let log = Logger(subsystem: "com.eitanzi.ipad-display-switch", category:
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private enum Key { static let mode = "mode", keep = "keepAfterWake", placement = "placement", device = "deviceID", openOnIPad = "openAppsOnIPad" }
+    private enum Key { static let mode = "mode", keep = "keepAfterWake", placement = "placement", device = "deviceID", openOnIPad = "openAppsOnIPad", mainMode = "mainModeWithIPad",
+        hotkeyCode = "hotkeyKeyCode", hotkeyMods = "hotkeyModifiers" }
     private static let wakeWindow: TimeInterval = 90   // system drops Sidecar ~8 s after wake (measured)
     private static let displaysURL = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension")!
 
@@ -16,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var reconciler = Reconciler(backend: backend)
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private var hotkey: Hotkey?
+    private let recorder = HotkeyRecorder()
 
     private var task: Task<Void, Never>?
     private var lastError: String?
@@ -39,6 +41,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         get { defaults.bool(forKey: Key.openOnIPad) }
         set { defaults.set(newValue, forKey: Key.openOnIPad) }
     }
+    private var storedHotkey: HotkeyCombo {
+        get {
+            guard defaults.object(forKey: Key.hotkeyCode) != nil else { return .default }
+            return HotkeyCombo(keyCode: UInt32(defaults.integer(forKey: Key.hotkeyCode)),
+                               modifiers: UInt32(defaults.integer(forKey: Key.hotkeyMods)))
+        }
+        set {
+            defaults.set(Int(newValue.keyCode), forKey: Key.hotkeyCode)
+            defaults.set(Int(newValue.modifiers), forKey: Key.hotkeyMods)
+        }
+    }
     private var deviceID: String? {
         get { defaults.string(forKey: Key.device) }
         set { defaults.set(newValue, forKey: Key.device) }
@@ -50,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
-        hotkey = Hotkey { [weak self] in
+        hotkey = Hotkey(combo: storedHotkey) { [weak self] in
             MainActor.assumeIsolated { self?.setMode(self?.mode == .sidecar ? .universalControl : .sidecar, user: true) }
         }
 
@@ -107,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch out {
             case .done(let id):
                 if let id { self.deviceID = id }
-                if self.mode == .sidecar { self.lastError = SidecarScreen.arrange(self.placement) }
+                if self.mode == .sidecar { self.arrangeSidecar() }
             case .failed(let message):
                 self.lastError = message
                 if user { self.showFailure(message) }
@@ -134,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let present = SidecarScreen.displayID() != nil
         defer { sidecarPresent = present }
         if present {
-            if mode == .sidecar { lastError = SidecarScreen.arrange(placement) }
+            if mode == .sidecar { arrangeSidecar() }
             stopWaiting()
             updateIcon()
             return
@@ -175,7 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let (symbol, tip): (String, String) =
             task != nil ? ("arrow.triangle.2.circlepath", "Switching…")
             : lastError != nil ? ("exclamationmark.triangle", lastError!)
-            : mode == .sidecar ? ("rectangle.on.rectangle", "iPad: extended display (Sidecar)")
+            : mode == .sidecar ? ("macbook.and.ipad", "iPad: extended display (Sidecar)")
             : ("ipad.landscape", "iPad: Universal Control")
         statusItem.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
         statusItem.button?.toolTip = tip
@@ -184,50 +197,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let connected = SidecarScreen.displayID() != nil
-        menu.addItem(disabled(connected ? "Sidecar connected" : "Sidecar not connected"))
+        menu.addItem(disabled(connected ? "Sidecar connected" : "Sidecar not connected", connected ? "checkmark.circle" : "circle.dashed"))
         if let lastError {
-            menu.addItem(disabled("⚠︎ " + lastError))
-            menu.addItem(item("Try Again", #selector(tryAgain)))
+            menu.addItem(disabled(lastError, "exclamationmark.triangle"))
+            menu.addItem(item("Try Again", #selector(tryAgain), "arrow.clockwise"))
         }
         menu.addItem(.separator())
-        menu.addItem(item("Control iPad (Universal Control)", #selector(chooseUC), on: mode == .universalControl))
-        menu.addItem(item("Extended Display (Sidecar)", #selector(chooseSidecar), on: mode == .sidecar))
-        menu.addItem(disabled("Toggle with \(Hotkey.display)"))
+        menu.addItem(item("Control iPad (Universal Control)", #selector(chooseUC), "ipad.landscape", on: mode == .universalControl))
+        menu.addItem(item("Extended Display (Sidecar)", #selector(chooseSidecar), "macbook.and.ipad", on: mode == .sidecar))
+        menu.addItem(item("Change Hotkey (\(hotkey?.combo.display ?? ""))…", #selector(changeHotkey), "command"))
         menu.addItem(.separator())
 
         let actual = SidecarScreen.currentPlacement()
         let position = NSMenu()
+        let arrows: [Placement: String] = [.left: "arrow.left.square", .right: "arrow.right.square", .below: "arrow.down.square"]
         for p in Placement.allCases {
-            let i = item(p.rawValue.capitalized, #selector(choosePlacement(_:)), on: p == placement)
+            let i = item(p.rawValue.capitalized, #selector(choosePlacement(_:)), arrows[p]!, on: p == placement)
             i.representedObject = p.rawValue
             if connected, actual != p, p == placement { i.title += " (not applied)" }
             position.addItem(i)
         }
         let positionItem = NSMenuItem(title: "iPad Position (Sidecar)", action: nil, keyEquivalent: "")
+        positionItem.image = symbol("arrow.up.and.down.and.arrow.left.and.right")
         positionItem.submenu = position
         menu.addItem(positionItem)
         // Universal Control's arrangement is private and opaque; macOS only lets you drag it in Displays.
-        menu.addItem(item("Arrange for Universal Control…", #selector(openDisplays)))
-        let openItem = item("Open Apps on iPad When Pointer Is There", #selector(toggleOpenOnIPad), on: openOnIPad)
+        menu.addItem(item("Arrange for Universal Control…", #selector(openDisplays), "hand.draw"))
+        let openItem = item("Open Apps on iPad When Pointer Is There", #selector(toggleOpenOnIPad), "macwindow.on.rectangle", on: openOnIPad)
         if openOnIPad, !WindowMover.isTrusted { openItem.title += " (needs Accessibility)" }
         menu.addItem(openItem)
         menu.addItem(.separator())
-        menu.addItem(item("Launch at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled))
-        menu.addItem(item("Keep Mode After Wake", #selector(toggleKeep), on: keepAfterWake))
+        menu.addItem(item("Launch at Login", #selector(toggleLogin), "sunrise", on: SMAppService.mainApp.status == .enabled))
+        menu.addItem(item("Keep Mode After Wake", #selector(toggleKeep), "moon.zzz", on: keepAfterWake))
         menu.addItem(.separator())
-        menu.addItem(item("Open Displays Settings…", #selector(openDisplays)))
-        menu.addItem(item("Quit", #selector(NSApplication.terminate(_:)), key: "q"))
+        menu.addItem(item("Open Displays Settings…", #selector(openDisplays), "gearshape"))
+        menu.addItem(item("Quit", #selector(NSApplication.terminate(_:)), "power", key: "q"))
     }
 
-    private func item(_ title: String, _ action: Selector, on: Bool = false, key: String = "") -> NSMenuItem {
+    private func symbol(_ name: String) -> NSImage? {
+        NSImage(systemSymbolName: name, accessibilityDescription: nil)
+    }
+
+    private func item(_ title: String, _ action: Selector, _ icon: String, on: Bool = false, key: String = "") -> NSMenuItem {
         let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
         i.target = action == #selector(NSApplication.terminate(_:)) ? NSApp : self
+        i.image = symbol(icon)
         i.state = on ? .on : .off
         return i
     }
 
-    private func disabled(_ title: String) -> NSMenuItem {
+    private func disabled(_ title: String, _ icon: String) -> NSMenuItem {
         let i = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        i.image = symbol(icon)
         i.isEnabled = false
         return i
     }
@@ -245,8 +266,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func choosePlacement(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let p = Placement(rawValue: raw) else { return }
         placement = p
-        lastError = SidecarScreen.arrange(p)
+        arrangeSidecar()
         updateIcon()
+    }
+
+    private func arrangeSidecar() {
+        // Remember the main display's mode while not mirrored, to restore it after un-mirroring.
+        if SidecarScreen.displayID() != nil, !SidecarScreen.isMirrored() { defaults.set(SidecarScreen.mainModeKey(), forKey: Key.mainMode) }
+        lastError = SidecarScreen.arrange(placement, restoreMainMode: defaults.string(forKey: Key.mainMode))
+    }
+
+    @objc private func changeHotkey() {
+        let current = hotkey?.combo ?? storedHotkey
+        hotkey?.unregister() // so pressing the current combo is recorded, not executed
+        recorder.record(current: current.display) { [weak self] combo in
+            guard let self, let hotkey = self.hotkey else { return }
+            guard let combo else { hotkey.register(current); return }
+            if hotkey.register(combo) {
+                self.storedHotkey = combo
+            } else {
+                hotkey.register(current)
+                self.showMessage("\(combo.display) is already used by another app or by macOS. Kept \(current.display).")
+            }
+        }
     }
 
     @objc private func toggleLogin() {
@@ -257,6 +299,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch {
             showFailure("Launch at login: \(error.localizedDescription)")
         }
+    }
+
+    private func showMessage(_ message: String) {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "iPad Display Switch"
+        alert.informativeText = message
+        alert.runModal()
     }
 
     private func showFailure(_ message: String) {

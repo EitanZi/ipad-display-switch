@@ -9,18 +9,21 @@ Personal tool for one Mac (Apple Silicon, macOS 27). Not sandboxed, not notarise
 
 ## Features
 
-- Mode switch in the menu bar, or **⌃⌥⌘I** from anywhere to toggle.
+- Mode switch in the menu bar, or a global hotkey (default **⌃⌥⌘I**, change it
+  via **Change Hotkey…**; the label follows the Latin layout, the key works in any).
 - **Keep Mode After Wake** (on by default): restores Sidecar after the Mac wakes,
   the screens wake or you unlock, and when the iPad comes back.
 - **Launch at Login** (macOS login item via `SMAppService`).
 - **iPad Position (Sidecar)**: left, right or below the main display, applied on
-  every connect; also switches a mirrored iPad back to an extended display.
+  every connect; also switches a mirrored iPad back to an extended display and
+  restores the main display's resolution (mirroring lowers it, and macOS would
+  otherwise remember the low resolution for the "main + iPad" set).
 - **Open Apps on iPad When Pointer Is There** (off by default): when you launch
   an app while the pointer is on the iPad, its new windows are moved onto the iPad
   (centered, shrunk to fit). Needs the Accessibility permission, because it moves
   other apps' windows. Already running apps are not touched.
-- Menu-bar icon shows the state: iPad (Universal Control), two rectangles
-  (Sidecar), arrows (switching), warning triangle (problem; hover for details).
+- Menu-bar icon shows the state: iPad (Universal Control), Mac + iPad
+  (Sidecar; deliberately not the system's Screen Mirroring icon), arrows (switching), warning triangle (problem; hover for details).
 - On failure: a clear message, **Try Again**, and **Open Displays Settings**.
 
 ## How it works

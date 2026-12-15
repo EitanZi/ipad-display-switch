@@ -21,3 +21,16 @@ Prerequisites: iPad awake, unlocked, near the Mac; app running from
 | 11 | Displays fallback | Menu → Open Displays Settings… | System Settings opens on the Displays pane |
 | 12 | iPad comes back (not verified) | Sidecar mode; take the iPad away until Sidecar drops; bring it back | Reconnects within ~30 s |
 | 13 | Open apps on iPad | Tick the menu item, grant Accessibility; quit TextEdit; pointer on the iPad; launch TextEdit via ⌘Space | TextEdit window opens on the iPad |
+
+## Last run: 2026-12-15, macOS 27.3 (26C5056a), iPad Pro, Wi-Fi
+
+| # | Result |
+|---|--------|
+| 1, 2, 3, 4, 11 | Pass (Eitan) |
+| 5 | Pass: mirror set in Displays reverted to extended |
+| 6 | Pass: wake 03:46:36, system dropped Sidecar at +7 s, app reconnected at +10 s; same drop seen in an earlier run without the app (+8 s) |
+| 6 (display sleep only) | Pass: Sidecar survived `pmset displaysleepnow`; app reconcile was a no-op |
+| 8 | Pass: log `inWindow=false nearby=true -> adoptUniversalControl` |
+| 9 | Partial: login item registered and allowed (`sfltool dumpbtm`); logout/login not yet done |
+| 13 | Pass (Eitan) |
+| 7, 10, 12 | Not run |
